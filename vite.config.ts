@@ -6,7 +6,9 @@
 import reaPluFun from '@vitejs/plugin-react'; // What: React Plugin Function. Why: Vite needs the React plugin to compile JSX. How: This is called first in the plugins array.
 
 
-import { defineConfig } from 'vite'; // What: Define Config. Why: Vite's config helper passes the config through with its types. How: This wraps VIT_CON_OBJ.
+import { defineConfig } from 'vite';                             // What: Define Config. Why: Vite's config helper passes the config through with its types. How: This wraps VIT_CON_OBJ.
+import { HER_SIZ_STR  } from './src/pages/home/logo-sources.ts'; // What: Hero Sizes String. Why: The logo's preload has to ask for the same copy as the hero's image. How: The preload's imagesizes reads this.
+import { lofSetFun    } from './src/pages/home/logo-sources.ts'; // What: Logo-Full Set Function. Why: The logo's preload has to offer the same copies as the hero's image. How: The preload's imagesrcset calls this with the built addresses.
 
 
 import type { Plugin } from 'vite'; // What: Plugin. Why: The page minifier is a Vite plugin. How: This types minHtmFun's return, which types its hook.
@@ -37,6 +39,101 @@ import type { Plugin } from 'vite'; // What: Plugin. Why: The page minifier is a
 
 
 // #region Helpers
+
+// #region logPreFun
+
+/**
+ * logPreFun = Logo Preload Function
+ *
+ * @summary
+ * Builds the Vite plugin that has the shipped page fetch the hero's full logo
+ * while the site's script is still loading. The logo is the home page's
+ * largest first paint, and React adds its image only once the script has run,
+ * so the browser otherwise finds it late. For production builds only, this
+ * adds a high priority preload to the page's head that offers the same copies
+ * at the same sizes as the hero's image, so the browser fetches the copy the
+ * hero will use. The build stops if a copy is missing, so a renamed logo can't
+ * quietly drop the preload.
+ *
+ * @author z4nta0 <https://github.com/z4nta0>
+ *
+ * @param void - This function takes no parameters.
+ *
+ * @returns The plugin object, for the config's plugins array.
+ *
+ * @example
+ * ```ts
+ * logPreFun() // => { apply, name, transformIndexHtml }
+ * ```
+ *
+*/
+
+const logPreFun = () : Plugin => ({ // What: Logo Preload Function. Why: The hero's logo shouldn't wait for the script before it starts loading. How: This returns a build-only Vite plugin that preloads it from the page itself.
+
+
+	apply : 'build',        // What: Apply. Why: Only a build knows the logo's hashed names. How: This runs the plugin only during a production build.
+	name  : 'logo-preload', // What: Name. Why: Vite reports a plugin's warnings and errors under its name. How: This names the plugin.
+
+	transformIndexHtml : ( htmTexStr, cotIndObj ) => { // What: Transform Index HTML Hook. Why: The preload belongs in the page's head. How: This finds the logo's built copies and adds one tag offering them.
+
+
+		const [ smaUrlStr, medUrlStr, larUrlStr ] = [ 'logo-full-small.webp', 'logo-full-medium.webp', 'logo-full.webp' ].map( ( souNamStr ) => { // What: Small URL String. Why: The built names carry a hash. How: This is the 426px copy's built address. // What: Medium URL String. Why: The built names carry a hash. How: This is the 736px copy's built address. // What: Large URL String. Why: The built names carry a hash. How: This is the 968px copy's built address.
+
+
+			const bunFilObj = Object.values( cotIndObj.bundle ?? {} ).find( ( bunCurObj ) => bunCurObj.type === 'asset' && bunCurObj.names.includes( souNamStr ) ); // What: Bundle File Object. Why: The bundle records each asset's original name. How: This finds the copy by it.
+
+
+			if ( !bunFilObj ) throw new Error( `The build should have ${ souNamStr } for the page to preload, and has none.` ); // What: Missing Copy Guard. Why: A renamed logo would quietly drop the preload. How: This stops the build, naming the file it looked for.
+
+
+
+			return `/${ bunFilObj.fileName }`; // What: Copy Address Return. Why: The preload names the copy from the site's root. How: This puts a slash before its built path.
+
+
+		} );
+
+
+
+		return { // What: Page And Tag Return. Why: Vite adds the tags a hook returns to the page. How: This keeps the page as it is and adds the preload.
+
+
+			html : htmTexStr, // What: HTML. Why: The page itself stays as it is. How: This hands it back unchanged.
+
+			tags : [ { // What: Tags. Why: The logo should start loading with the page. How: This adds one preload link for it, at the priority the hero's image asks for.
+
+
+				injectTo : 'head', // What: Inject To. Why: The browser should find the preload before the page's body. How: This places the tag at the head's end.
+				tag      : 'link', // What: Tag. Why: A preload is a link element. How: This names it.
+
+				attrs : { // What: Attributes. Why: The preload is only useful if it picks the copy the hero's image does. How: This offers the same copies, sizes, and priority.
+
+
+					as            : 'image',                                      // What: As. Why: The browser ranks and checks a preload by its kind. How: This says it's an image.
+					fetchpriority : 'high',                                       // What: Fetch Priority. Why: The logo is the page's largest first paint. How: This matches the priority the hero's image asks for.
+					href          : larUrlStr,                                    // What: Hypertext Reference. Why: A browser that can't read the list of copies still needs an address. How: This names the largest copy, as the image's src does.
+					imagesizes    : HER_SIZ_STR,                                  // What: Image Sizes. Why: The browser needs the logo's drawn width to choose a copy. How: This gives the hero's own sizes.
+					imagesrcset   : lofSetFun( smaUrlStr, medUrlStr, larUrlStr ), // What: Image Source Set. Why: The browser chooses between the copies by width. How: This lists the built copies the way the hero does.
+					rel           : 'preload',                                    // What: Relationship. Why: The link asks for an early fetch. How: This marks it a preload.
+					type          : 'image/webp'                                  // What: Type. Why: A browser without WebP should skip the fetch. How: This names the format.
+
+
+				}
+
+
+			} ]
+
+
+		};
+
+
+	}
+
+
+});
+
+// #endregion logPreFun
+
+
 
 // #region minHtmFun
 
@@ -103,11 +200,12 @@ const minHtmFun = () : Plugin => ({ // What: Minify HTML Function. Why: index.ht
 // #endregion minHtmFun
 
 
-const VIT_CON_OBJ = defineConfig({ // What: Vite Config Object. Why: Vite reads its whole configuration from this file's default export. How: This builds the config, including the minHtmFun plugin above.
+const VIT_CON_OBJ = defineConfig({ // What: Vite Config Object. Why: Vite reads its whole configuration from this file's default export. How: This builds the config, including the plugins above.
 
 
+	build   : { assetsInlineLimit : 0, sourcemap : true },          // What: Build. Why: Vite inlines any asset under 4 KB as a data: URI, which the Content-Security-Policy refuses as an image source, so the simple mark's small copy would vanish, and a live error is easier to trace in readable source, which is public on GitHub already. How: This turns inlining off, so every asset ships as its own file, and writes a source map beside the script, which browsers fetch only for their developer tools.
 	css     : { modules : { localsConvention : 'camelCaseOnly' } }, // What: CSS. Why: CSS modules expose each class name as a camelCase key only, so a modifier class such as .forFieDiv--full is read as cssModObj.forFieDivFull, per the CSS modules rules. How: This sets the locals convention.
-	plugins : [ reaPluFun(), minHtmFun() ]                          // What: Plugins. Why: Vite builds the site through these plugins, in this order. How: This lists React and the page minifier.
+	plugins : [ reaPluFun(), logPreFun(), minHtmFun() ]             // What: Plugins. Why: Vite builds the site through these plugins, in this order. How: This lists React, the logo preload, and the page minifier.
 
 
 });

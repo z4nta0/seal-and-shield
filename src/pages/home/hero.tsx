@@ -3,10 +3,14 @@
 
 // #region Imports
 
-import cssModObj from './hero.module.css'; // What: CSS Module Object. Why: The hero is styled in its own module, whose class names Vite hashes. How: Every element reads its class from this object.
-import lofWebUrl from './logo-full.webp';  // What: Logo-Full WebP URL. Why: The hero shows the full logo. How: Vite resolves this to the image's fingerprinted URL, which the logo's img element loads.
+import cssModObj from './hero.module.css';       // What: CSS Module Object. Why: The hero is styled in its own module, whose class names Vite hashes. How: Every element reads its class from this object.
+import lofMedUrl from './logo-full-medium.webp'; // What: Logo-Full Medium URL. Why: The densest phone screens need the full logo's 736px copy. How: Vite resolves this to the image's fingerprinted URL, which the logo's srcSet offers.
+import lofSmaUrl from './logo-full-small.webp';  // What: Logo-Full Small URL. Why: Most screens need only the full logo's 426px copy. How: Vite resolves this to the image's fingerprinted URL, which the logo's srcSet offers.
+import lofWebUrl from './logo-full.webp';        // What: Logo-Full WebP URL. Why: The hero shows the full logo. How: Vite resolves this to the largest copy's fingerprinted URL, which the logo's img element names and its srcSet offers.
 
 
+import { HER_SIZ_STR  } from './logo-sources.ts';        // What: Hero Sizes String. Why: The browser needs the logo's drawn width to choose a copy. How: The logo's sizes attribute reads this.
+import { lofSetFun    } from './logo-sources.ts';        // What: Logo-Full Set Function. Why: The browser chooses between the logo's copies by width. How: The logo's srcSet attribute calls this with the three addresses.
 import { useSecCliFun } from '../../ui/section-link.ts'; // What: Use Section Click Function. Why: The hero's buttons reach their sections the same way every section link does. How: This returns secCliFun, which scrolls to the section and leaves a Ctrl, Cmd, Shift, or Alt click to the browser, while a middle click, sent as auxclick, never reaches the handler.
 
 // #endregion Imports
@@ -19,12 +23,12 @@ import { useSecCliFun } from '../../ui/section-link.ts'; // What: Use Section Cl
  * @summary
  * The page's opening section: the headline and pitch, with buttons to the
  * quote form and the Services section, beside the full logo and its pulsing
- * ring, over a decorative background. The opening blocks rise and fade in one
- * after another as the page loads. At 900px wide and below, the text and logo
- * become one centered column with the logo first. A stats bar along the
- * section's bottom sums up the company in a few quick figures, set two by two
- * at 900px wide and below. The section's id, home, is what every Home link and
- * the bar's brand scroll to.
+ * ring, over a decorative background. The opening blocks rise into place one
+ * after another as the page loads, the text fading in as it does. At 900px
+ * wide and below, the text and logo become one centered column with the logo
+ * first. A stats bar along the section's bottom sums up the company in a few
+ * quick figures, set two by two at 900px wide and below. The section's id,
+ * home, is what every Home link and the bar's brand scroll to.
  *
  * Sections:
  *  - Constants
@@ -208,8 +212,11 @@ function HerSecCom () : React.JSX.Element {
 						<img
 							className={ cssModObj.herLogIma }
 
+							fetchPriority='high' // What: Fetch Priority Note. Why: The logo is the page's largest first paint. How: This asks for it ahead of the other images, at the same priority as the preload vite.config.ts adds to the built page.
 							height={ 943 } // What: Intrinsic Image Size. Why: The browser should hold the image's space before it loads, so nothing below it shifts. How: The width and height give its aspect ratio, while the CSS still sets its displayed size.
+							sizes={ HER_SIZ_STR }
 							src={ lofWebUrl }
+							srcSet={ lofSetFun( lofSmaUrl, lofMedUrl, lofWebUrl ) }
 							width={ 968 } // What: Intrinsic Image Size. Why: The browser should hold the image's space before it loads, so nothing below it shifts. How: The width and height give its aspect ratio, while the CSS still sets its displayed size.
 
 							alt='Seal and Shield LLC'

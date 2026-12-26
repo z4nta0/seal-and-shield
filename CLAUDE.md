@@ -125,6 +125,47 @@ so it's settled (2026-10-10).
   `app` container on AppRooCom's root element; the 480px query, which
   repeated the 900px one, was dropped.
 
+## Page speed
+Started by the user 2026-12-26, from PageSpeed's phone report on the live home
+page (99, 100, 100, 100, and 2 of 4 in Agentic Browsing), on the `page-speed`
+branch, each fix measured with Lighthouse from a scratch folder against the
+build:
+- **Logo copies by width**: the full logo also ships at 736px and 426px (42
+  and 22 KB beside the 968px copy's 57 KB) and the simple mark at 85px (3 KB
+  beside 15 KB), all rendered by `npm run logos`. Each size keeps its
+  original's proportions closely enough that no layout moves; 425x414 was tried
+  first and made some pages 1px shorter. `pages/home/logo-sources.ts` holds
+  the full logo's `sizes` and srcset, which the build's preload reads too, and
+  `ui/logo-simple.ts` the mark's. A `sizes` value repeats a stylesheet width,
+  so the production suite checks the two agree.
+- **The hero's logo is preloaded and no longer fades in**: `logPreFun` in
+  `vite.config.ts` offers the hero's own copies at high priority, and the logo
+  slides into place solid, since Chrome doesn't count a fully transparent
+  element as painted. Under real throttling (Lighthouse's `devtools`
+  throttling, three runs each) the largest paint went from about 3.4s to 2.0s,
+  against 3.2s with the fade kept. The 404 page shares the raw page, so it
+  fetches the logo too, about 22 KB on a phone, accepted.
+- **Fonts aren't preloaded**, as in reese-roofing: they compete with the script
+  that draws the page. Preloading the slogan's weight and Lato moved the first
+  paint from about 2.0s to 2.3s and all five fonts to 2.6s, though they cut the
+  layout shift from about 0.09 to 0.01 and 0. The shift comes from text
+  changing to its web font, and stays under the 0.1 PageSpeed calls good in
+  its own test (0.019).
+- **AI tools**: `public/llms.txt` sums the business up, and every
+  `/.well-known/` address answers 404. A changed phone number, hours, service,
+  or service area has to change in `llms.txt` too; the SEO suite checks the
+  phone and services.
+- **Also**: `_headers` lets browsers keep `/assets/` for a year, the build
+  ships a source map, since the repository is public, and nothing is inlined
+  (`assetsInlineLimit : 0`), since the policy would refuse the small mark as a
+  `data:` address.
+- **Left as is**: the stylesheet blocks the first paint, since the security
+  policy rules out inlining it; React and the router make up most of the
+  roughly 42 KB of script listed as unused; and the 404 page stays in the main
+  script, since splitting it out would save only about 0.4 KB compressed. The
+  live page carries no script from Netlify (checked with a browser's user
+  agent).
+
 ## Directory structure
 Decided 2026-10-08, matching reese-roofing's adaptation of the user-level
 "### Directory structure" layout to a website with routes rather than a web
@@ -135,13 +176,13 @@ src/
   app.tsx                root component, the app container (app.module.css),
                          and the routes
   assets/                images and fonts used by 2 or more pages
-                         (logo-simple.webp, fonts/)
+                         (both copies of the simple mark, fonts/)
   pages/
-    home/                the home page, its sections, reveal.ts, and
-                         logo-full.webp
+    home/                the home page, its sections, reveal.ts,
+                         logo-sources.ts, and the full logo's three copies
     not-found/           the 404 page
   ui/                    components used by 2 or more pages (nav, footer),
-                         section-link.ts, and sections.ts
+                         logo-simple.ts, section-link.ts, and sections.ts
   styles/                global CSS only (fonts.css, styles.css)
   utils/                 app-agnostic helpers (motion.ts, rhythm.ts)
 ```
@@ -274,10 +315,9 @@ Added 2026-10-08, adapted from reese-roofing's. Playwright suites live in
 `tests/`, one project per suite and engine in `tests/playwright.config.ts`,
 which starts its own dev server on port 5197 (never the usual 5173, nor the
 5190 to 5196 its sibling projects use), plus a production build served by
-`vite preview` on 5198 for the security suite, and stops both afterwards. A
-temporary server of Claude's own uses 5199. Every suite
-runs in Chromium, Firefox, and WebKit. Results,
-screenshots, and traces go to `tests/output/` (git-ignored); `npx playwright
+`vite preview` on 5198 for the production and security suites, and stops both
+afterwards. A temporary server of Claude's own uses 5199. Every suite runs in
+Chromium, Firefox, and WebKit. Results, screenshots, and traces go to `tests/output/` (git-ignored); `npx playwright
 show-report tests/output/report` opens the HTML report. The states the suites
 visit (the home page and the 404 page at 390px and 1,440px, plus the mobile
 menu open at 390px) are listed in `tests/support/states.ts`. Its `opeStaFun`
@@ -321,6 +361,12 @@ waiting for the page to settle.
   probes are marked slow, since each takes about 28 seconds in Chromium. The
   open menu state parks the pointer in the bar's corner after tapping the
   toggle, so the toggle's hover color stays out of every check of it.
+- `npm run test:production` (added 2026-12-26): checks what only a build shows.
+  The page preloads the copy of the logo the hero then shows, fetched once and
+  never faded in, on three kinds of screen; the raw page's preload matches the
+  hero's image; every image's `sizes` matches its drawn width and every
+  listed copy its file's width; and `_headers` lets browsers keep `/assets/`
+  for a year (Chromium only, since it reads a file).
 - `npm run test:rendering`: compares a full-page screenshot of every state with
   its baseline in `tests/rendering/baselines/`, with zero tolerance: no pixel
   may differ, and the per-pixel color threshold is 0 too, since Playwright's
@@ -344,17 +390,19 @@ waiting for the page to settle.
   service areas all appear on the page, and that it gives no street address;
   that the social tags are complete and match the page, the theme color names
   the site's darkest navy, the card is a 1,200x630 PNG under 300 KB, and every
-  linked icon is served at its size; and that robots.txt and the sitemap say
-  what they should.
+  linked icon is served at its size; that robots.txt and the sitemap say what
+  they should; and that llms.txt gives the page's phone and services, and
+  `_redirects` answers `/.well-known/` with a 404 ahead of its fallback.
 - `npm run test:security` (added 2026-10-23, under the user-level "##
   Testing: Security" baseline): the security suite. `headers.spec.ts` reads
   the policy itself, so it runs in Chromium only: the Content-Security-Policy
   in `public/_headers` allows only the site's own files, keeps the base
   address and form posts on the site, refuses framing and plugins, and has no
-  `unsafe-inline`, `unsafe-eval`, or wildcard, HSTS lasts at least a year
-  across subdomains, the other hardening headers are set, the built files hold
-  no private key or provider token, and `npm audit` finds no high or critical
-  advisory in the shipped dependencies, skipping with a message when offline.
+  `data:` source, `unsafe-inline`, `unsafe-eval`, or wildcard, HSTS lasts at
+  least a year across subdomains, the other hardening headers are set, the
+  built files hold no private key or provider token, and `npm audit` finds no
+  high or critical advisory in the shipped dependencies, skipping with a
+  message when offline.
   `browser.spec.ts` loads the production build with `_headers`' headers added
   to every response (neither server reads that file), checks that an injected
   inline script is refused and reported, so the policy is known to be live,
@@ -407,7 +455,8 @@ adjusted to clear 4.5:1. All 144 tests then passed in all three engines.
 - **The logos are rendered by a script** (done 2026-10-22): both originals
   (`logo-full.png`, 4,763x4,640, and `logo-simple.png`, 1,210x1,025) were
   restored from git history into `design/logos/`, and `npm run logos`
-  (`design/logos/render.mts`) writes both WebP copies into `src/` through
+  (`design/logos/render.mts`) writes their WebP copies into `src/` (smaller
+  ones added 2026-12-26, see "## Page speed") through
   Chromium's canvas. The full logo stays 968x943 at 0.95 quality (57 KB),
   under 3x its widest drawing of about 628px, and the simple mark became
   131x111 lossless (15 KB, down from 21 KB), under 3x its 44.876px box,
