@@ -197,16 +197,16 @@ test( 'the raw page carries the home title and description for script-free reade
 
 // #region Not Found Page Checks
 
-test( 'the 404 page stays out of search results', async ( { page : curPagObj } ) => { // What: Not Found Head Test. Why: The host answers every unknown address with a 200, so the 404 page must ask not to be indexed. How: This loads an unknown address and checks its noindex robots tag, its canonical, its title, and that it has a single description and a single h1.
+test( 'the 404 page stays out of search results', async ( { page : curPagObj } ) => { // What: Not Found Head Test. Why: The host answers every unknown address with a 200, so the 404 page must ask not to be indexed. How: This loads an unknown address and checks its noindex robots tag, that it has no canonical, its title, and that it has a single description and a single h1.
 
 
 	await curPagObj.goto( '/no-such-page' ); // What: Unknown Address Open Call. Why: Every unknown path shows the 404 page. How: This loads one.
 
-	await expect( curPagObj.locator( 'link[rel="canonical"]' ) ).toHaveAttribute( 'href', LIV_URL_STR ); // What: Canonical Assertion. Why: The 404 page keeps the home page's canonical from index.html, and its noindex keeps the page out of search anyway. How: This checks the canonical link names the live address.
-	await expect( curPagObj.locator( 'meta[name="robots"]' ) ).toHaveAttribute( 'content', 'noindex' );  // What: Noindex Assertion. Why: Search engines must leave the page out. How: This checks the robots tag.
-	await expect( curPagObj.locator( 'meta[name="description"]' ) ).toHaveCount( 1 );                    // What: Single Description Assertion. Why: A noindex page keeps index.html's description, and rendering a second would leave two. How: This checks there's exactly one.
-	await expect( curPagObj ).toHaveTitle( 'Page Not Found | Seal and Shield' );                         // What: Not Found Title Assertion. Why: The page needs a title of its own. How: This checks it.
-	await expect( curPagObj.getByRole( 'heading', { level : 1 } ) ).toHaveCount( 1 );                    // What: Single Heading Assertion. Why: Every page should have exactly one h1. How: This checks the 404 page has one.
+	await expect( curPagObj.locator( 'link[rel="canonical"]' ) ).toHaveCount( 0 );                      // What: No Canonical Assertion. Why: The home page's canonical would claim this page is a copy of it. How: This checks the page has none.
+	await expect( curPagObj.locator( 'meta[name="robots"]' ) ).toHaveAttribute( 'content', 'noindex' ); // What: Noindex Assertion. Why: Search engines must leave the page out. How: This checks the robots tag.
+	await expect( curPagObj.locator( 'meta[name="description"]' ) ).toHaveCount( 1 );                   // What: Single Description Assertion. Why: A noindex page keeps index.html's description, and rendering a second would leave two. How: This checks there's exactly one.
+	await expect( curPagObj ).toHaveTitle( 'Page Not Found | Seal and Shield' );                        // What: Not Found Title Assertion. Why: The page needs a title of its own. How: This checks it.
+	await expect( curPagObj.getByRole( 'heading', { level : 1 } ) ).toHaveCount( 1 );                   // What: Single Heading Assertion. Why: Every page should have exactly one h1. How: This checks the 404 page has one.
 
 
 } );
@@ -367,14 +367,15 @@ test( 'llms.txt sums up the business as the page does', async ( { page : curPagO
 
 
 
-test( '_redirects answers every address in /.well-known/ with a 404 ahead of the fallback', () => { // What: Well-Known Rule Test. Why: AI tools look for manifests there, and the fallback would answer with the app's page, which they read as a broken manifest. How: This reads the file Netlify reads and checks the folder's 404 rule comes before the fallback.
+test( '_redirects sends unknown addresses to the 404 page, with a 404 status in /.well-known/', () => { // What: Well-Known Rule Test. Why: AI tools look for manifests there, and the fallback would answer with the app's page, which they read as a broken manifest. How: This reads the file Netlify reads and checks both rules are there, the folder's 404 before the fallback.
 
 
 	const rulLisArr = readFileSync( new URL( '../../public/_redirects', import.meta.url ), 'utf8' ).split( '\n' ).map( ( linCurStr ) => linCurStr.trim().split( /\s+/ ).join( ' ' ) ); // What: Rule List Array. Why: Netlify reads the rules line by line, first match first. How: This writes each line's fields one space apart.
 
 
-	expect( rulLisArr ).toContain( '/.well-known/* /index.html 404' );                                                         // What: Rule Found Assertion. Why: Without the rule the folder would fall through to the app's page. How: This checks the file holds it.
-	expect( rulLisArr.indexOf( '/.well-known/* /index.html 404' ) ).toBeLessThan( rulLisArr.indexOf( '/* /index.html 200' ) ); // What: Rule Order Assertion. Why: Netlify uses the first rule that matches, so the fallback has to come later. How: This compares their places.
+	expect( rulLisArr ).toContain( '/.well-known/* /404.html 404' );                                                       // What: Rule Found Assertion. Why: Without the rule the folder would fall through to the app's page. How: This checks the file holds it.
+	expect( rulLisArr ).toContain( '/* /404.html 200' );                                                                   // What: Fallback Found Assertion. Why: Every other unknown address needs the 404 page. How: This checks the file holds its rule.
+	expect( rulLisArr.indexOf( '/.well-known/* /404.html 404' ) ).toBeLessThan( rulLisArr.indexOf( '/* /404.html 200' ) ); // What: Rule Order Assertion. Why: Netlify uses the first rule that matches, so the fallback has to come later. How: This compares their places.
 
 
 } );
