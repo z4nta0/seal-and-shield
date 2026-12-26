@@ -541,9 +541,10 @@ button:focus-visible { /* What: Focused Focus Ring Controls. Why: A keyboard use
 [data-scroll-reveal-block] { /* What: Scroll Reveal Block. Why: The home page's sections below the hero fade their blocks in as they scroll into view, a role shared across modules. How: This starts every block marked by the reveal hook transparent and a little low, and eases its fade and rise into place once the hook shows it. */
 
 
-	opacity    : 0;
-	transform  : translateY( var( --spa-ver-p03 ) );                                                                     /* Spacing Vertical Base Plus 3 ~= 33.876px */
-	transition : opacity var( --dur-tra-p05 ) var( --mot-sta-eas ), transform var( --dur-tra-p05 ) var( --mot-sta-eas ); /* Duration Transition Base Plus 5 ~= 643.9ms, Motion Standard Easing = ease */
+	opacity         : 0;
+	overflow-anchor : none;                                                                                                   /* What: Scroll Anchor Opt-Out. Why: The browser may hold the page steady on a block that is still low, then scroll the page back by the distance the block rises, leaving a visitor short of the section they jumped to. How: This keeps the block, and everything inside it, from being chosen as the scroll anchor. */
+	transform       : translateY( var( --spa-ver-p03 ) );                                                                     /* Spacing Vertical Base Plus 3 ~= 33.876px */
+	transition      : opacity var( --dur-tra-p05 ) var( --mot-sta-eas ), transform var( --dur-tra-p05 ) var( --mot-sta-eas ); /* Duration Transition Base Plus 5 ~= 643.9ms, Motion Standard Easing = ease */
 
 
 }

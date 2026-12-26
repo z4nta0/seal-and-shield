@@ -304,6 +304,12 @@ Decided 2026-10-08, on the `code-cleanup` branch, which holds steps 1 through
      cancelled the service cards' lift (in every engine, before this pass)
      and would have cancelled the Call Now button's. Each card and that
      button now sit inside a plain reveal div.
+   - **Reveal blocks opt out of scroll anchoring** (added 2026-12-26):
+     `overflow-anchor : none` on the reveal's global rule. Chromium sometimes
+     held the page steady on a block still waiting 34px low, so arriving at a
+     section from another page could end 34px short of it once the block rose.
+     It showed under load only, in 16 of 600 runs of the 404 page's Services
+     link test, and in none of 1,000 with the fix.
    - **Section links and the phone menu updated 2026-10-17**, on the
      `rules-update` branch. Every section link (bar, menu, hero, footer, and
      404 page) is now a real `/#section` link handled by `ui/section-link.ts`'s
