@@ -17,9 +17,10 @@ import { test         } from '@playwright/test'; // What: Test. Why: Each promis
  * @summary
  * Checks what only the production build can show, in whichever engine the
  * project runs, such as the preload a build adds to the page for the hero's
- * logo. The images the page offers by width are checked here too, since the
- * browser trusts what the page says about them: a wrong width would have it
- * fetch a copy too small or too large with nothing looking broken.
+ * logo and the raw page it writes for the 404 page. The images the page offers
+ * by width are checked here too, since the browser trusts what the page says
+ * about them: a wrong width would have it fetch a copy too small or too large
+ * with nothing looking broken.
  *
  * Sections:
  *  - Constants
@@ -179,6 +180,47 @@ test( 'the raw page offers the same logo copies as the hero, at high priority', 
 	expect( preLinArr[ 0 ] ).toContain( 'fetchpriority="high"' );                                        // What: Preload Priority Assertion. Why: The logo is the largest first paint. How: This checks the preload asks for high priority.
 	expect( preLinArr[ 0 ] ).toContain( `imagesizes="${ await herLogObj.getAttribute( 'sizes' ) }"` );   // What: Same Sizes Assertion. Why: Different sizes could pick a different copy. How: This checks both give the same ones.
 	expect( preLinArr[ 0 ] ).toContain( `imagesrcset="${ await herLogObj.getAttribute( 'srcset' ) }"` ); // What: Same Copies Assertion. Why: The preload has to offer what the hero does. How: This checks both list the same copies.
+
+
+} );
+
+
+
+test( 'the 404 page has a raw page of its own, preloading its fonts', async ( { page : curPagObj, request : reqCotObj } ) => { // What: Not-Found Page Test. Why: The page is served for every unknown address, so the home page's tags would mislead crawlers and waste a download, while its fonts arriving late moves its text and footer. How: This checks the raw page's tags, then opens it counting font requests, and checks it shows the 404 page and each preloaded font was used, fetched once.
+
+
+	const rawHtmStr = await ( await reqCotObj.get( '/404.html' ) ).text();                                                 // What: Raw HTML String. Why: The tags matter before any script runs. How: This fetches the page's HTML without a browser.
+	const fonPatArr = [ ...rawHtmStr.matchAll( /as="font"[^>]*href="([^"]+)"/g ) ].map( ( preMatArr ) => preMatArr[ 1 ] ); // What: Font Path Array. Why: The page should preload what it needs and no more. How: This reads each font preload's address.
+
+	const fetPatArr : string[] = []; // What: Fetched Path Array. Why: A second request shows a preload wasn't reused. How: This collects the path of each font request.
+
+
+	await curPagObj.route( '**/assets/*.woff2', async ( rouCurObj ) => { // What: Font Route Call. Why: The live site lets browsers keep its assets, and without that header an engine may fetch a preloaded file again. How: This notes each request for a font and answers it with the built file and the live site's caching.
+
+
+		const resCurObj = await rouCurObj.fetch(); // What: Response Current Object. Why: The page should get the real file. How: This fetches it from the preview server.
+
+
+		fetPatArr.push( new URL( rouCurObj.request().url() ).pathname ); // What: Fetched Path Push. Why: Every request is counted. How: This records the request's path.
+
+		await rouCurObj.fulfill( { headers : { ...resCurObj.headers(), 'cache-control' : CAC_VAL_STR }, response : resCurObj } ); // What: Cached Reply Call. Why: The page should get the font as the live site sends it. How: This answers with the file and the year-long caching.
+
+
+	} );
+
+	await curPagObj.goto( '/404.html' ); // What: Page Open Call. Why: vite preview ignores Netlify's rules, so the file is opened by name. How: This loads it, an address the app's router doesn't know either.
+
+	await expect( curPagObj ).toHaveTitle( 'Page Not Found | Seal and Shield' ); // What: Not Found Title Assertion. Why: The app inside has to show the 404 page. How: This waits for its title.
+
+	await curPagObj.evaluate( () => document.fonts.ready ); // What: Fonts Ready Wait. Why: The requests are only all in once the fonts have loaded. How: This waits for them.
+
+
+	expect( rawHtmStr ).not.toContain( 'canonical' );  // What: No Canonical Assertion. Why: The canonical names the home page. How: This checks the raw page has none.
+	expect( rawHtmStr ).not.toContain( 'as="image"' ); // What: No Logo Preload Assertion. Why: The page never shows the hero's logo. How: This checks the raw page doesn't ask for it.
+	expect( fonPatArr ).toHaveLength( 2 );             // What: Font Preload Assertion. Why: Fewer leaves the page shifting and more delays its first paint. How: This checks the page preloads its two.
+
+
+	for ( const fonPatStr of fonPatArr ) expect( fetPatArr.filter( ( fetPatStr ) => fetPatStr === fonPatStr ) ).toHaveLength( 1 ); // What: Single Fetch Loop. Why: A second request means the preload was wasted. How: This checks each preloaded font was asked for once.
 
 
 } );

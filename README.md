@@ -11,7 +11,7 @@ Live at [sealandshieldroof.com](https://sealandshieldroof.com/).
 - **React 19** + **TypeScript 6**
 - **React Router 8** (the home page at the root path and a 404 page for every other path)
 - **ESLint 9** with typescript-eslint, and **Playwright** with axe-core for the test suites
-- Deployed on **Netlify**, which serves `index.html` for every path (`public/_redirects`) and receives the contact form through Netlify Forms
+- Deployed on **Netlify**, which serves `index.html` at the root and the build's `404.html`, the same app without the home page's own tags, for every other path (`public/_redirects`) and receives the contact form through Netlify Forms
 
 ## Getting started
 
@@ -35,7 +35,7 @@ npm run typecheck  # TypeScript across src/, the configs, tests/, and the design
 npm test                    # every suite
 npm run test:accessibility  # axe-core plus scripted keyboard, naming, reflow, motion, and form announcement and focus checks
 npm run test:interaction    # what the section links, skip link, menu, contact form, and 404 page do, and that every control, form field, service card, and area tag gives feedback
-npm run test:production     # the production build: the hero logo's preload, every image's sizes and listed widths, and a year's cache on the built assets
+npm run test:production     # the production build: the hero logo's preload, the 404 page's raw page, every image's sizes and listed widths, and a year's cache on the built assets
 npm run test:rendering      # full-page screenshots of each page state against approved baselines
 npm run test:responsive     # the pages from 320 to 1,920px and the mobile menu up to 768px: no sideways scroll, spill, overlap, or uneven grid rows
 npm run test:security       # the security headers, a check that the policy refuses an injected script, the production build under its policy in every state, new tab links, shipped secrets, and the dependency audit

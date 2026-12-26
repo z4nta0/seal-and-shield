@@ -58,8 +58,10 @@ treatment. The `author` meta names the business itself.
 - **The canonical stays in `index.html`** (decided 2026-10-18): the only other
   route is the `noindex` 404 page, so under the user-level SEO rule the site
   counts as one indexed page, and crawlers that never run scripts still read
-  the canonical. The 404 page carries the home page's canonical beside its
-  `noindex`, which is accepted, since the `noindex` keeps it out of search.
+  the canonical. The 404 page used to carry it too, which was accepted until
+  the user asked for PageSpeed's canonical error there to be fixed
+  (2026-12-26); it now has a raw page of its own without one, see "## Page
+  speed".
 
 ## Label casing
 Decided 2026-10-22: the site's eyebrow labels (the small uppercase line above
@@ -143,9 +145,18 @@ build:
   slides into place solid, since Chrome doesn't count a fully transparent
   element as painted. Under real throttling (Lighthouse's `devtools`
   throttling, three runs each) the largest paint went from about 3.4s to 2.0s,
-  against 3.2s with the fade kept. The 404 page shares the raw page, so it
-  fetches the logo too, about 22 KB on a phone, accepted.
-- **Fonts aren't preloaded**, as in reese-roofing: they compete with the script
+  against 3.2s with the fade kept.
+- **The 404 page has its own raw page** (added 2026-12-26, on the
+  `not-found-page-speed` branch, after its own report: 98, a canonical error,
+  and the expected `noindex` one): `notPagFun` in `vite.config.ts` writes
+  `404.html`, the built `index.html` without the home page's canonical and
+  logo preload, and `_redirects` serves it for every unknown address, still
+  with a 200. It preloads Barlow Condensed's bold and extra bold, since those
+  arriving late moved its text and footer: the layout shift went from 0.094 to
+  0.021 and the score from 98 to 100. Under real throttling that costs about
+  0.2s of first paint (about 1.8s to 2.1s), and adding Lato cost another 0.1s
+  for no better score. The dev server drops the canonical the same way.
+- **The home page's fonts aren't preloaded**, as in reese-roofing: they compete with the script
   that draws the page. Preloading the slogan's weight and Lato moved the first
   paint from about 2.0s to 2.3s and all five fonts to 2.6s, though they cut the
   layout shift from about 0.09 to 0.01 and 0. The shift comes from text
@@ -293,6 +304,12 @@ Decided 2026-10-08, on the `code-cleanup` branch, which holds steps 1 through
      cancelled the service cards' lift (in every engine, before this pass)
      and would have cancelled the Call Now button's. Each card and that
      button now sit inside a plain reveal div.
+   - **Reveal blocks opt out of scroll anchoring** (added 2026-12-26):
+     `overflow-anchor : none` on the reveal's global rule. Chromium sometimes
+     held the page steady on a block still waiting 34px low, so arriving at a
+     section from another page could end 34px short of it once the block rose.
+     It showed under load only, in 16 of 600 runs of the 404 page's Services
+     link test, and in none of 1,000 with the fix.
    - **Section links and the phone menu updated 2026-10-17**, on the
      `rules-update` branch. Every section link (bar, menu, hero, footer, and
      404 page) is now a real `/#section` link handled by `ui/section-link.ts`'s
@@ -364,7 +381,8 @@ waiting for the page to settle.
 - `npm run test:production` (added 2026-12-26): checks what only a build shows.
   The page preloads the copy of the logo the hero then shows, fetched once and
   never faded in, on three kinds of screen; the raw page's preload matches the
-  hero's image; every image's `sizes` matches its drawn width and every
+  hero's image; the 404 page's raw page has no canonical or logo preload and
+  preloads its two fonts, each fetched once; every image's `sizes` matches its drawn width and every
   listed copy its file's width; and `_headers` lets browsers keep `/assets/`
   for a year (Chromium only, since it reads a file).
 - `npm run test:rendering`: compares a full-page screenshot of every state with
