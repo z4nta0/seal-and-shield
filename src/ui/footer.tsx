@@ -7,6 +7,8 @@ import cssModObj from './footer.module.css';        // What: CSS Module Object. 
 import losWebUrl from '../assets/logo-simple.webp'; // What: Logo-Simple WebP URL. Why: The footer's brand opens with the simple mark. How: Vite resolves this to the image's fingerprinted URL, which the brand's img element loads.
 
 
+import { LOS_SET_STR  } from './logo-simple.ts';  // What: Logo-Simple Set String. Why: The browser chooses between the mark's copies by width. How: The brand logo's srcSet attribute reads this.
+import { LOS_SIZ_STR  } from './logo-simple.ts';  // What: Logo-Simple Sizes String. Why: The browser needs the mark's drawn width to choose a copy. How: The brand logo's sizes attribute reads this.
 import { SEC_LIN_ARR  } from './sections.ts';     // What: Section Link Array. Why: The footer offers a link for each of the home page's sections. How: This is the one list of sections, in page order, whose ids the links go to and whose labels they show.
 import { useSecCliFun } from './section-link.ts'; // What: Use Section Click Function. Why: Section links have to work from every page, not only the home page. How: This returns secCliFun, which scrolls to the section or navigates home to it and leaves a Ctrl, Cmd, Shift, or Alt click to the browser, while a middle click, sent as auxclick, never reaches the handler.
 
@@ -91,7 +93,9 @@ function SitFooCom () : React.JSX.Element {
 
 						height={ 111 } // What: Intrinsic Image Size. Why: The browser should hold the image's space before it loads, so nothing below it shifts. How: The width and height give its aspect ratio, while the CSS still sets its displayed size.
 						loading='lazy'
+						sizes={ LOS_SIZ_STR }
 						src={ losWebUrl }
+						srcSet={ LOS_SET_STR }
 						width={ 131 } // What: Intrinsic Image Size. Why: The browser should hold the image's space before it loads, so nothing below it shifts. How: The width and height give its aspect ratio, while the CSS still sets its displayed size.
 
 						alt=''

@@ -7,6 +7,8 @@ import cssModObj from './nav.module.css';           // What: CSS Module Object. 
 import losWebUrl from '../assets/logo-simple.webp'; // What: Logo-Simple WebP URL. Why: The bar's brand opens with the simple mark. How: Vite resolves this to the image's fingerprinted URL, which the brand's img element loads.
 
 
+import { LOS_SET_STR  } from './logo-simple.ts';   // What: Logo-Simple Set String. Why: The browser chooses between the mark's copies by width. How: The brand logo's srcSet attribute reads this.
+import { LOS_SIZ_STR  } from './logo-simple.ts';   // What: Logo-Simple Sizes String. Why: The browser needs the mark's drawn width to choose a copy. How: The brand logo's sizes attribute reads this.
 import { modCliFun    } from './section-link.ts';  // What: Modified Click Function. Why: A Ctrl, Cmd, Shift, or Alt click on the skip link should open it the browser's own way. How: The skip link's click handler asks it before cancelling the default.
 import { SEC_LIN_ARR  } from './sections.ts';      // What: Section Link Array. Why: The parts of the bar that follow the home page's sections, such as its links, read them from one shared list. How: This is the one list of sections, in page order.
 import { tokPxlFun    } from '../utils/rhythm.ts'; // What: Token Pixel Function. Why: The active section's line has to clear the bar, which the stylesheet sizes. How: This reads the bar's height and a spacing step from their tokens in pixels.
@@ -362,7 +364,9 @@ function NavBarCom () : React.JSX.Element {
 							className={ cssModObj.navLogIma }
 
 							height={ 111 } // What: Intrinsic Image Size. Why: The browser should hold the image's space before it loads, so nothing below it shifts. How: The width and height give its aspect ratio, while the CSS still sets its displayed size.
+							sizes={ LOS_SIZ_STR }
 							src={ losWebUrl }
+							srcSet={ LOS_SET_STR }
 							width={ 131 } // What: Intrinsic Image Size. Why: The browser should hold the image's space before it loads, so nothing below it shifts. How: The width and height give its aspect ratio, while the CSS still sets its displayed size.
 
 							alt=''

@@ -1,0 +1,15 @@
+# Seal and Shield
+
+> Seal and Shield LLC is a commercial roofing contractor in Lawrence, Kansas, founded in 2024. It installs, repairs, coats, and inspects commercial roofs across Kansas and the continental United States, and its inspections and quotes are free.
+
+- Phone: (785) 304-1957
+- Hours: Monday to Friday, 8 a.m. to 5 p.m.
+- Service area: Lawrence, Topeka, the Kansas City metro, all of Kansas, and the continental United States
+- Services: full roof installation, patching and repairs, service calls, free inspections, Conklin liquid coatings, TPO and EPDM roofing, spray foam sealing, and free quotes
+
+## Pages
+
+- [Home](https://sealandshieldroof.com/): The whole site on one page, with the services, the company’s story and values, and its contact details.
+- [Services](https://sealandshieldroof.com/#services): What each service covers, and the areas served.
+- [About](https://sealandshieldroof.com/#about): Who the company is and what it stands for.
+- [Contact](https://sealandshieldroof.com/#contact): The phone number, hours, and free quote request form.

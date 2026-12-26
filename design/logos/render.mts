@@ -17,13 +17,15 @@ import { writeFileSync } from 'node:fs';          // What: Write File Sync. Why:
  * @summary
  * Rebuilds the site's logos in src/ from the originals beside this script,
  * each at no more than 3x the largest size it's drawn at and keeping its
- * original's proportions where it's drawn. They're encoded as WebP: lossy for
- * artwork that shows no difference at 3x zoom, at the lowest quality that
- * holds, and lossless where lossy encoding showed on fine detail, as on the
- * simple mark. Each image is drawn down in halving steps with high-quality
- * smoothing, so fine edges stay crisp. Run it with npm run logos whenever a
- * logo changes, then update the images' width and height attributes if a size
- * moved.
+ * original's proportions where it's drawn. Each logo also gets smaller copies
+ * for the screens that need fewer pixels, which the page offers the browser by
+ * width. They're encoded as WebP: lossy for artwork that shows no difference
+ * at 3x zoom, at the lowest quality that holds, and lossless where lossy
+ * encoding showed on fine detail, as on the simple mark's largest copy. Each
+ * image is drawn down in halving steps with high-quality smoothing, so fine
+ * edges stay crisp. Run it with npm run logos whenever a logo changes, then
+ * update the images' width and height attributes and the widths their sources
+ * name if a size moved.
  *
  * Sections:
  *  - Types
@@ -43,7 +45,7 @@ type LogRecTyp = { // What: Logo Record Type. Why: Every logo is described the s
 
 	heiNum : number, // What: Height Number. Why: The logo is drawn at a fixed height. How: This is its height in pixels.
 	outStr : string, // What: Output String. Why: Each logo is imported from its own place in src/. How: This is its path from this script's folder.
-	quaNum : number, // What: Quality Number. Why: The full logo takes lossy WebP and the mark lossless. How: This is the encoder's quality, where 1 asks Chromium for lossless WebP.
+	quaNum : number, // What: Quality Number. Why: Most copies take lossy WebP and the mark's largest copy lossless. How: This is the encoder's quality, where 1 asks Chromium for lossless WebP.
 	souStr : string, // What: Source String. Why: Each logo is rendered from its own original. How: This is the original's file name beside this script.
 	widNum : number  // What: Width Number. Why: The logo is drawn at a fixed width. How: This is its width in pixels.
 
@@ -82,11 +84,14 @@ type LogRecTyp = { // What: Logo Record Type. Why: Every logo is described the s
  *
 */
 
-const LOG_REC_ARR : LogRecTyp[] = [ // What: Logo Record Array. Why: Both logos are rendered from one list. How: Each row names an original, its output, its size, and its quality.
+const LOG_REC_ARR : LogRecTyp[] = [ // What: Logo Record Array. Why: Every copy of both logos is rendered from one list. How: Each row names an original, its output, its size, and its quality.
 
 
-	{ heiNum : 943, outStr : '../../src/pages/home/logo-full.webp', quaNum : 0.95, souStr : 'logo-full.png',   widNum : 968 }, // What: Full Logo Row. Why: The full logo is shown large, never wider than about 628px. How: This renders it at 968x943 as lossy WebP.
-	{ heiNum : 111, outStr : '../../src/assets/logo-simple.webp',   quaNum : 1,    souStr : 'logo-simple.png', widNum : 131 }  // What: Simple Logo Row. Why: The mark is drawn small, in a 44.876px box. How: This renders it at 131x111 as lossless WebP.
+	{ heiNum : 943, outStr : '../../src/pages/home/logo-full.webp',        quaNum : 0.95, souStr : 'logo-full.png',   widNum : 968 }, // What: Full Logo Row. Why: The full logo is shown large, never wider than about 628px. How: This renders it at 968x943 as lossy WebP.
+	{ heiNum : 717, outStr : '../../src/pages/home/logo-full-medium.webp', quaNum : 0.95, souStr : 'logo-full.png',   widNum : 736 }, // What: Full Logo Medium Row. Why: A phone's densest screen needs about 728px for the full logo, not the whole 968px. How: This renders it at 736x717 as lossy WebP.
+	{ heiNum : 415, outStr : '../../src/pages/home/logo-full-small.webp',  quaNum : 0.95, souStr : 'logo-full.png',   widNum : 426 }, // What: Full Logo Small Row. Why: PageSpeed's test phone shows the full logo about 424 pixels wide. How: This renders it at 426x415 as lossy WebP.
+	{ heiNum : 111, outStr : '../../src/assets/logo-simple.webp',          quaNum : 1,    souStr : 'logo-simple.png', widNum : 131 }, // What: Simple Logo Row. Why: The mark is drawn small, in a 44.876px box. How: This renders it at 131x111 as lossless WebP.
+	{ heiNum : 72,  outStr : '../../src/assets/logo-simple-small.webp',    quaNum : 0.95, souStr : 'logo-simple.png', widNum : 85  }  // What: Simple Logo Small Row. Why: Most screens need far fewer pixels for the mark than the densest phones do. How: This renders it at 85x72 as lossy WebP, which shows no difference at the size it's drawn.
 
 
 ];
@@ -219,7 +224,7 @@ for ( const logRecObj of LOG_REC_ARR ) writeFileSync( new URL( logRecObj.outStr,
 
 await broInsObj.close(); // What: Browser Close Call. Why: The script should exit once the logos are saved. How: This shuts Chromium down.
 
-console.log( `Wrote ${ LOG_REC_ARR.length } logos to src/.` ); // What: Result Log Call. Why: The run should say what it wrote. How: This prints the count.
+console.log( `Wrote ${ LOG_REC_ARR.length } logo copies to src/.` ); // What: Result Log Call. Why: The run should say what it wrote. How: This prints the count.
 
 // #endregion Module Init
 

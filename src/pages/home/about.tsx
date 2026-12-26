@@ -3,11 +3,15 @@
 
 // #region Imports
 
-import cssModObj from './about.module.css'; // What: CSS Module Object. Why: The section is styled in its own module, whose class names Vite hashes. How: Every element reads its class from this object.
-import lofWebUrl from './logo-full.webp';   // What: Logo-Full WebP URL. Why: The About section shows the full logo. How: Vite resolves this to the image's fingerprinted URL, which the logo's img element loads.
+import cssModObj from './about.module.css';      // What: CSS Module Object. Why: The section is styled in its own module, whose class names Vite hashes. How: Every element reads its class from this object.
+import lofMedUrl from './logo-full-medium.webp'; // What: Logo-Full Medium URL. Why: The densest phone screens need the full logo's 736px copy. How: Vite resolves this to the image's fingerprinted URL, which the logo's srcSet offers.
+import lofSmaUrl from './logo-full-small.webp';  // What: Logo-Full Small URL. Why: Most screens need only the full logo's 426px copy. How: Vite resolves this to the image's fingerprinted URL, which the logo's srcSet offers.
+import lofWebUrl from './logo-full.webp';        // What: Logo-Full WebP URL. Why: The About section shows the full logo. How: Vite resolves this to the largest copy's fingerprinted URL, which the logo's img element names and its srcSet offers.
 
 
-import { useRevSecFun } from './reveal.ts'; // What: Use Reveal Section Function. Why: The section's blocks fade in once the section scrolls into view. How: This returns the ref the section attaches, and its blocks reveal 100ms apart.
+import { ABO_SIZ_STR  } from './logo-sources.ts'; // What: About Sizes String. Why: The browser needs the logo's drawn width to choose a copy. How: The logo's sizes attribute reads this.
+import { lofSetFun    } from './logo-sources.ts'; // What: Logo-Full Set Function. Why: The browser chooses between the logo's copies by width. How: The logo's srcSet attribute calls this with the three addresses.
+import { useRevSecFun } from './reveal.ts';       // What: Use Reveal Section Function. Why: The section's blocks fade in once the section scrolls into view. How: This returns the ref the section attaches, and its blocks reveal 100ms apart.
 
 // #endregion Imports
 
@@ -166,7 +170,9 @@ function AboSecCom () : React.JSX.Element {
 
 							height={ 943 } // What: Intrinsic Image Size. Why: The browser should hold the image's space before it loads, so nothing below it shifts. How: The width and height give its aspect ratio, while the CSS still sets its displayed size.
 							loading='lazy'
+							sizes={ ABO_SIZ_STR }
 							src={ lofWebUrl }
+							srcSet={ lofSetFun( lofSmaUrl, lofMedUrl, lofWebUrl ) }
 							width={ 968 } // What: Intrinsic Image Size. Why: The browser should hold the image's space before it loads, so nothing below it shifts. How: The width and height give its aspect ratio, while the CSS still sets its displayed size.
 
 							alt='Seal and Shield LLC'

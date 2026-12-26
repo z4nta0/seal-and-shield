@@ -3,8 +3,9 @@
 
 // #region Imports
 
-import { expect } from '@playwright/test'; // What: Expect. Why: Each check passes only when the page says what it should. How: This asserts on the page's head and text and on the files the site serves, such as robots.txt.
-import { test   } from '@playwright/test'; // What: Test. Why: Each route and each file is its own test. How: This declares them.
+import { expect       } from '@playwright/test'; // What: Expect. Why: Each check passes only when the page says what it should. How: This asserts on the page's head and text and on the files the site serves, such as robots.txt.
+import { readFileSync } from 'node:fs';          // What: Read File Sync. Why: Netlify's rewrite rules are read from the file itself, since the dev server never applies them. How: This reads public/_redirects as text.
+import { test         } from '@playwright/test'; // What: Test. Why: Each route and each file is its own test. How: This declares them.
 
 // #endregion Imports
 
@@ -20,8 +21,8 @@ import { test   } from '@playwright/test'; // What: Test. Why: Each route and ea
  * tags, such as the canonical, along with the raw index.html a script-free
  * reader sees and the structured data, which has to match what the page itself
  * shows. The social preview tags and the card they point at, the icons the
- * head links to, and the crawler files, such as the sitemap, are checked
- * against what they promise.
+ * head links to, and the files crawlers and AI tools read, such as the
+ * sitemap, are checked against what they promise.
  *
  * Sections:
  *  - Constants
@@ -330,6 +331,50 @@ test( 'the sitemap lists the home page alone', async ( { request : reqCotObj } )
 
 	expect( sitResObj.ok() ).toBe( true );                                                            // What: Sitemap Served Assertion. Why: Crawlers have to get an answer for the sitemap. How: This checks the request succeeds; a missing file would still answer 200 with the app's HTML, which the entry check below catches.
 	expect( sitTexStr.match( /<loc>([^<]*)<\/loc>/g ) ).toEqual( [ `<loc>${ LIV_URL_STR }</loc>` ] ); // What: Home Entry Assertion. Why: The home page is the only indexable page. How: This checks the sitemap's entries are exactly its canonical address.
+
+
+} );
+
+
+
+test( 'llms.txt sums up the business as the page does', async ( { page : curPagObj, request : reqCotObj } ) => { // What: AI Summary Test. Why: An AI assistant may repeat what the file says, so it has to be real text rather than the app's page, and true to the site. How: This fetches the file and checks its type, its opening lines, its link to the home page, and its phone and services against the page.
+
+
+	const llmResObj = await reqCotObj.get( '/llms.txt' ); // What: Large-Language-Model Response Object. Why: The file is read the way an AI tool reads it. How: This fetches it from the site.
+	const llmTexStr = await llmResObj.text();             // What: Large-Language-Model Text String. Why: Its lines are checked as written. How: This reads the response body.
+
+
+	await curPagObj.goto( '/' ); // What: Home Open Call. Why: The file's facts are compared with the page's. How: This loads the root path.
+
+
+	const pagTexStr = await curPagObj.locator( 'body' ).textContent() ?? '';                                          // What: Page Text String. Why: The phone in the file has to be the one the page shows. How: This reads the page's text as written.
+	const serTitArr = await curPagObj.locator( '#services' ).getByRole( 'heading', { level : 3 } ).allTextContents(); // What: Service Title Array. Why: The file has to list the services the page offers. How: This reads the Services section's card headings.
+
+	const llmPhoStr = llmTexStr.match( /^- Phone: (.+)$/m )?.[ 1 ] ?? 'missing'; // What: Large-Language-Model Phone String. Why: The number is checked against the page. How: This reads the file's phone line.
+
+
+	expect( llmResObj.headers()[ 'content-type' ] ).toMatch( /^text\/plain/ );       // What: Plain Text Assertion. Why: The app's page would answer in the file's place if it went missing. How: This checks the type the server sends.
+	expect( llmTexStr ).toMatch( /^# Seal and Shield\n\n> [^\n]*Lawrence, Kansas/ ); // What: Opening Lines Assertion. Why: The format opens with one top heading, then a summary in a quote. How: This checks both, and that the summary names the city.
+	expect( llmTexStr ).toContain( `](${ LIV_URL_STR })` );                          // What: Home Link Assertion. Why: An assistant should be able to reach the site itself. How: This checks the file links the home page's live address.
+	expect( pagTexStr ).toContain( llmPhoStr );                                      // What: Phone Match Assertion. Why: A wrong number would send callers elsewhere. How: This checks the page shows the file's number.
+	expect( serTitArr.length ).toBeGreaterThan( 0 );                                 // What: Service Presence Assertion. Why: An empty list would pass the loop below without checking anything. How: This checks the page has service cards.
+
+
+	for ( const serTitStr of serTitArr ) expect( llmTexStr.toLowerCase() ).toContain( serTitStr.replace( '&', 'and' ).toLowerCase() ); // What: Service Match Loop. Why: The file has to list every service the page does. How: This looks for each card's heading in the file, whatever its capitals, with its ampersand spelled out.
+
+
+} );
+
+
+
+test( '_redirects answers every address in /.well-known/ with a 404 ahead of the fallback', () => { // What: Well-Known Rule Test. Why: AI tools look for manifests there, and the fallback would answer with the app's page, which they read as a broken manifest. How: This reads the file Netlify reads and checks the folder's 404 rule comes before the fallback.
+
+
+	const rulLisArr = readFileSync( new URL( '../../public/_redirects', import.meta.url ), 'utf8' ).split( '\n' ).map( ( linCurStr ) => linCurStr.trim().split( /\s+/ ).join( ' ' ) ); // What: Rule List Array. Why: Netlify reads the rules line by line, first match first. How: This writes each line's fields one space apart.
+
+
+	expect( rulLisArr ).toContain( '/.well-known/* /index.html 404' );                                                         // What: Rule Found Assertion. Why: Without the rule the folder would fall through to the app's page. How: This checks the file holds it.
+	expect( rulLisArr.indexOf( '/.well-known/* /index.html 404' ) ).toBeLessThan( rulLisArr.indexOf( '/* /index.html 200' ) ); // What: Rule Order Assertion. Why: Netlify uses the first rule that matches, so the fallback has to come later. How: This compares their places.
 
 
 } );
